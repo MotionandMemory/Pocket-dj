@@ -8,40 +8,46 @@
 <title>Pocket DJ</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b0b0f;color:#f2f2f5;font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 120px}
+body{margin:0;background:#0b0b0f;color:#f2f2f5;font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 190px}
 h1{font-size:22px;margin:20px 0 4px}
-.sub{color:#8d8d99;font-size:14px;margin-bottom:16px}
+.sub{color:#8d8d99;font-size:14px}
 button,select,input{font:inherit;border-radius:12px;border:0}
 button{background:#1db954;color:#000;padding:14px 18px;font-weight:700}
 button.ghost{background:#22222b;color:#f2f2f5}
-input{background:#22222b;color:#fff;padding:12px;width:100%}
+input,select{background:#22222b;color:#fff;padding:12px;width:100%}
+input[type=range]{padding:0}
 .card{background:#16161d;border-radius:16px;padding:14px;margin:12px 0}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
 .pl{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;cursor:pointer}
 .pl:active{background:#22222b}
 .pl img{width:44px;height:44px;border-radius:6px;background:#22222b}
-.seg{display:flex;background:#22222b;border-radius:12px;padding:3px}
-.seg button{background:transparent;color:#8d8d99;flex:1;padding:10px}
-.seg button.on{background:#1db954;color:#000}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.styles button{background:#22222b;color:#f2f2f5;padding:12px 8px;font-size:15px;position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.styles button.on{background:#1db954;color:#000}
+.styles button .x{position:absolute;right:6px;top:2px;font-size:13px;opacity:.6}
 .tr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #22222b}
 .tr .t{flex:1;min-width:0}
 .tr .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tr .a{color:#8d8d99;font-size:13px}
-.e{width:56px;flex:none;padding:8px;background:#22222b;color:#f2f2f5}
+.meta{font-size:12px;color:#8d8d99;flex:none;text-align:right;width:64px}
+.e{width:52px;flex:none;padding:8px 4px;background:#22222b;color:#f2f2f5}
+.e.auto{opacity:.55}
 .e1{color:#6cc4ff}.e2{color:#ffd166}.e3{color:#ff6b6b}
-#np{position:fixed;left:0;right:0;bottom:0;background:#16161d;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #22222b}
+#np{position:fixed;left:0;right:0;bottom:0;background:#16161d;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #22222b}
 #np .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #np .row{margin-top:8px}
-#np button{padding:12px 0}
-.msg{color:#ffd166;font-size:14px;margin:8px 0;min-height:1em}
-.hide{display:none}
-label{font-size:13px;color:#8d8d99;display:block;margin:10px 0 4px}
+#np button{padding:11px 0}
+.msg{color:#ffd166;font-size:14px;margin:8px 0 0;min-height:1em}
+.hide{display:none!important}
+label{font-size:13px;color:#8d8d99;display:block;margin:12px 0 4px}
+#bar{height:4px;background:#22222b;border-radius:2px;margin-top:6px;overflow:hidden}
+#bar div{height:100%;background:#1db954;width:0}
 </style>
 </head>
 <body>
 <h1>Pocket DJ</h1>
-<div class="sub">Plays your playlists like a DJ for the gym and the car.</div>
+<div class="sub" style="margin-bottom:16px">DJ styles for your Spotify playlists.</div>
 
 <div id="setup" class="card hide">
   <b>One-time setup</b>
@@ -60,24 +66,40 @@ label{font-size:13px;color:#8d8d99;display:block;margin:10px 0 4px}
   <div id="detail" class="hide">
     <div class="row"><button class="ghost" id="back" style="flex:none">← Playlists</button><b id="pname" style="text-align:right"></b></div>
     <div class="card">
-      <div class="seg" id="modes"><button data-m="gym" class="on">Gym</button><button data-m="car">Car</button></div>
-      <div id="gymopts">
-        <label>Session length: <span id="minv">45</span> min</label>
-        <input type="range" id="mins" min="15" max="120" step="5" value="45">
-        <div class="sub" style="margin-top:8px">Tap a track's badge to tag its energy (1 chill, 2 steady, 3 hard). The set builds an arc: warm-up, build, peak, cool-down. Untagged tracks count as 2.</div>
-      </div>
-      <div id="caropts" class="hide sub">Shuffles the whole playlist, never two songs by the same artist in a row.</div>
-      <div style="height:10px"></div>
+      <b>Style</b>
+      <div class="styles" id="styles" style="margin-top:8px"></div>
+      <div class="sub" id="sdesc" style="margin-top:10px"></div>
+      <label>Set length: <span id="minv">60</span> min</label>
+      <input type="range" id="mins" min="15" max="180" step="5" value="60">
+      <div style="height:12px"></div>
       <button id="go" style="width:100%">Start set</button>
       <div class="msg" id="msg"></div>
     </div>
-    <div class="card" id="tracks"></div>
+
+    <div class="card hide" id="editor">
+      <b>Custom style</b>
+      <label>Name</label><input id="cName" placeholder="e.g. Late night drive">
+      <label>Song length</label>
+      <select id="cCut"><option value="0">Full songs</option><option value="16">Quick cut (16 bars)</option><option value="32">Cut (32 bars)</option><option value="64">Long cut (64 bars)</option></select>
+      <label>Start each song</label>
+      <select id="cStart"><option value="0">From the beginning</option><option value="intro">Skip the intro</option><option value="drop">At the drop</option></select>
+      <label>Energy shape</label>
+      <select id="cShape"><option value="arc">Arc: warm-up, peak, cool-down</option><option value="ramp">Ramp: keeps climbing</option><option value="peak">Peak: hard the whole time</option><option value="waves">Waves: dips and rebuilds</option><option value="flat">Steady: party level</option><option value="chill">Chill: low and smooth</option></select>
+      <label><input type="checkbox" id="cHarm" checked style="width:auto"> Mix in key and keep the tempo smooth</label>
+      <div class="row" style="margin-top:12px"><button class="ghost" id="cCancel">Cancel</button><button id="cSave">Save style</button></div>
+    </div>
+
+    <div class="card">
+      <div class="sub" id="tinfo" style="margin-bottom:6px"></div>
+      <div id="tracks"></div>
+    </div>
   </div>
 </div>
 
 <div id="np" class="hide">
   <div class="name" id="npn">Nothing playing</div>
-  <div class="sub" id="npa" style="margin:0"></div>
+  <div class="sub" id="npa"></div>
+  <div id="bar"><div></div></div>
   <div class="row">
     <button class="ghost" id="prev">⏮</button>
     <button id="pp">⏯</button>
@@ -85,17 +107,26 @@ label{font-size:13px;color:#8d8d99;display:block;margin:10px 0 4px}
   </div>
   <div class="row">
     <button class="ghost" id="dn">Easier</button>
+    <button class="ghost" id="rew">⟲ Drop</button>
+    <button class="ghost" id="mark">Mark drop</button>
     <button class="ghost" id="up">Harder</button>
   </div>
 </div>
 
 <script>
-const API='https://api.spotify.com/v1', SCOPES='playlist-read-private playlist-read-collaborative user-modify-playback-state user-read-playback-state';
+const API='https://api.spotify.com/v1', RB='https://api.reccobeats.com/v1';
+const SCOPES='playlist-read-private playlist-read-collaborative user-modify-playback-state user-read-playback-state';
 const $=id=>document.getElementById(id);
 const REDIRECT=location.origin+location.pathname;
-let token=null, mode='gym', cur=null, tracks=[], plan=[], energy=JSON.parse(localStorage.energy||'{}');
+const store=(k,d)=>JSON.parse(localStorage[k]||JSON.stringify(d));
+const save=(k,v)=>localStorage[k]=JSON.stringify(v);
+let token=null, tracks=[], energy=store('energy',{}), feats=store('feats',{}), drops=store('drops',{}), custom=store('styles',[]);
+let styleId='full', spotlights=[];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-// ---------- auth (PKCE, no server needed) ----------
+// ================= auth (PKCE) =================
 const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[b%62]).join('');
 const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function login(){
@@ -111,10 +142,7 @@ async function tokenReq(body){
   token=j.access_token; localStorage.exp=Date.now()+j.expires_in*1000-60000;
   if(j.refresh_token) localStorage.refresh=j.refresh_token;
 }
-async function ensureToken(){
-  if(token && Date.now()<+localStorage.exp) return;
-  await tokenReq({grant_type:'refresh_token',refresh_token:localStorage.refresh});
-}
+async function ensureToken(){ if(token && Date.now()<+localStorage.exp) return; await tokenReq({grant_type:'refresh_token',refresh_token:localStorage.refresh}); }
 async function api(path,opt={}){
   await ensureToken();
   const r=await fetch(path.startsWith('http')?path:API+path,{...opt,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
@@ -124,104 +152,248 @@ async function api(path,opt={}){
   return j;
 }
 
-// ---------- playlists & tracks ----------
+// ================= playlists, tracks, song data =================
 async function loadPlaylists(){
   let out=[],url='/me/playlists?limit=50';
   while(url){const j=await api(url);out.push(...j.items.filter(Boolean));url=j.next;}
   $('plist').innerHTML=out.map(p=>`<div class="pl" data-id="${p.id}" data-n="${esc(p.name)}"><img src="${p.images?.[0]?.url||''}"><div>${esc(p.name)}</div></div>`).join('')||'No playlists found.';
 }
 async function loadTracks(id){
-  let out=[],url=`/playlists/${id}/items?limit=100`;
+  let out=[],seen=new Set();
   const first=async u=>{try{return await api(u)}catch(e){return await api(u.replace('/items','/tracks'))}};
-  let j=await first(url);
+  let j=await first(`/playlists/${id}/items?limit=100`);
   while(j){
-    for(const it of j.items){const t=it.item||it.track; if(t&&t.uri&&t.uri.startsWith('spotify:track')&&!t.is_local&&t.type!=='episode') out.push({uri:t.uri,id:t.id,name:t.name,artist:t.artists.map(a=>a.name).join(', '),artistKey:t.artists[0]?.id,ms:t.duration_ms});}
+    for(const it of j.items){const t=it.item||it.track;
+      if(t&&t.uri&&t.uri.startsWith('spotify:track')&&!t.is_local&&!seen.has(t.id)){seen.add(t.id);
+        out.push({uri:t.uri,id:t.id,name:t.name,artist:t.artists.map(a=>a.name).join(', '),artistKey:t.artists[0]?.id,artistName:t.artists[0]?.name,ms:t.duration_ms});}}
     j=j.next?await api(j.next):null;
   }
   return out;
 }
-function renderTracks(){
-  $('tracks').innerHTML=tracks.map((t,i)=>{const e=energy[t.id]||2;return `<div class="tr"><div class="t"><div>${esc(t.name)}</div><div class="a">${esc(t.artist)}</div></div><button class="e e${e}" data-i="${i}">⚡${e}</button></div>`}).join('');
-}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-// ---------- the DJ brain ----------
-const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function spreadArtists(a){ // avoid same artist back-to-back
-  a=[...a];
-  for(let i=1;i<a.length;i++) if(a[i].artistKey===a[i-1].artistKey){
-    const j=a.findIndex((x,k)=>k>i&&x.artistKey!==a[i-1].artistKey&&(!a[i+1]||x.artistKey!==a[i+1].artistKey));
-    if(j>0)[a[i],a[j]]=[a[j],a[i]];
-  } return a;
-}
-function arc(list){
-  const by=n=>shuffle(list.filter(t=>(energy[t.id]||2)===n));
-  const L=by(1),M=by(2),H=by(3), h=a=>Math.ceil(a.length/2);
-  return [...L.slice(0,h(L)),...M.slice(0,h(M)),...H,...M.slice(h(M)),...L.slice(h(L))];
-}
-function trim(list,mins){let s=0,out=[];for(const t of list){if(s>=mins*60000||out.length>=100)break;out.push(t);s+=t.ms}return out}
-function buildPlan(){
-  if(mode==='car') return spreadArtists(shuffle(tracks)).slice(0,100);
-  return trim(arc(tracks),+$('mins').value);
+// BPM / key / energy from ReccoBeats (free, by Spotify ID, 40 per request). Cached on the phone.
+async function loadFeatures(list){
+  const need=list.filter(t=>!(t.id in feats)).map(t=>t.id);
+  for(let i=0;i<need.length;i+=40){
+    const batch=need.slice(i,i+40);
+    $('tinfo').textContent=`Reading BPM & key… ${Math.min(i+40,need.length)}/${need.length}`;
+    let r;
+    for(let tries=0;tries<4;tries++){
+      try{r=await fetch(`${RB}/audio-features?ids=${batch.join(',')}`);}catch(e){r=null;break}
+      if(r.status!==429)break;
+      await sleep((+r.headers.get('Retry-After')||2)*1000);
+    }
+    if(!r||!r.ok){$('tinfo').textContent='Song data service unavailable; using your tags only.';return}
+    const j=await r.json();
+    batch.forEach(id=>feats[id]=null);              // not in their database unless found below
+    for(const f of j.content||[]){const id=(f.href||'').split('/track/')[1]; if(id) feats[id]={bpm:+f.tempo,key:f.key,mode:f.mode,en:f.energy,dance:f.danceability};}
+    save('feats',feats);
+  }
 }
 
-// ---------- playback ----------
+// ================= music theory helpers =================
+// Camelot wheel number for a key (0=C..11=B). Minor keys use their relative major's number.
+const camNum=(key,mode)=>{const k=mode===1?key:(key+3)%12;return ((k*7+7)%12)+1};
+const camelot=f=>f&&f.key>=0?camNum(f.key,f.mode)+(f.mode===1?'B':'A'):'';
+function keyCost(a,b){ // 0 = perfect harmonic match, higher = clashes
+  if(!a||!b||a.key<0||b.key<0) return 1.5;
+  const na=camNum(a.key,a.mode),nb=camNum(b.key,b.mode),d=Math.min(Math.abs(na-nb),12-Math.abs(na-nb)),sw=a.mode!==b.mode;
+  if(d===0) return sw?1:0;
+  if(d===1&&!sw) return 1;
+  if(d===2&&!sw) return 2;        // "energy boost" move
+  return 3+d*0.3;
+}
+function bpmCost(a,b){ // fractional tempo difference, allowing half/double time
+  if(!a?.bpm||!b?.bpm) return 0.05;
+  return Math.min(...[b.bpm,b.bpm*2,b.bpm/2].map(x=>Math.abs(a.bpm-x)/a.bpm));
+}
+const energyOf=t=>energy[t.id]||(feats[t.id]?1+2*clamp((feats[t.id].en-0.45)/0.5,0,1):2);
+const barMs=(t,n)=>feats[t.id]?.bpm?n*240000/feats[t.id].bpm:n*2000;    // 4/4: a bar = 4 beats
+function dropMs(t){
+  if(drops[t.id]!=null) return drops[t.id];
+  if(!feats[t.id]?.bpm) return Math.min(45000,t.ms*0.3);
+  const d32=barMs(t,32); return d32<t.ms*0.5?d32:barMs(t,16);  // EDM drops usually land 16 or 32 bars in
+}
+function startMs(t,s){
+  const v=s.start==='drop'?dropMs(t):s.start==='intro'?barMs(t,16):0;
+  return v>t.ms-30000?0:Math.round(v);
+}
+function cutLen(t,s){ // how long a song plays in this style; null = to the end
+  if(!s.cut) return null;
+  const len=barMs(t,s.cut); return startMs(t,s)+len>t.ms-3000?null:Math.round(len);
+}
+
+// ================= styles =================
+const SHAPES={
+  arc:x=>x<0.15?1.2+x/0.15*0.8:x<0.65?2+(x-0.15)/0.5:x<0.85?3:3-(x-0.85)/0.15*1.4,
+  ramp:x=>1.3+1.7*x,
+  peak:x=>2.85,
+  waves:x=>2+0.9*Math.sin(2*Math.PI*x*2.5-Math.PI/2),
+  flat:x=>2.55+0.35*Math.sin(2*Math.PI*x*5),
+  chill:x=>1.3+0.3*Math.sin(2*Math.PI*x*2),
+};
+const BUILTIN=[
+  {id:'full',name:'Full Set',shape:'arc',cut:0,start:0,harm:1,desc:'Full songs, mixed in key with smooth tempo changes. Warm-up, peak, cool-down. Good for the car.'},
+  {id:'gym',name:'Gym Ramp',shape:'ramp',cut:0,start:'intro',harm:1,desc:'Skips intros and keeps building energy for your whole session.'},
+  {id:'hype',name:'James Hype',shape:'flat',cut:32,start:'intro',harm:1,desc:'Fast party cuts: 32 bars per song (about a minute), cut on the phrase, mixed in key, energy stays high. Keep the screen on.'},
+  {id:'subtronics',name:'Subtronics',shape:'peak',cut:32,start:'drop',harm:0,desc:'Peak-only bass: hardest tracks first, every song starts at the drop and cuts after 32 bars. ⟲ Drop replays it. Keep the screen on.'},
+  {id:'zeds',name:'Zeds Dead',shape:'waves',cut:0,start:0,harm:1,desc:'Full songs in waves: sinks into moody stretches, then rebuilds. Mixed in key.'},
+];
+const allStyles=()=>[...BUILTIN,...custom,...spotlights];
+const curStyle=()=>allStyles().find(s=>s.id===styleId)||BUILTIN[0];
+function makeSpotlights(){
+  const c={};tracks.forEach(t=>{if(!t.artistKey)return;c[t.artistKey]=c[t.artistKey]||{n:0,name:t.artistName};c[t.artistKey].n++});
+  spotlights=Object.entries(c).filter(([,v])=>v.n>=3).sort((a,b)=>b[1].n-a[1].n).slice(0,4)
+    .map(([k,v])=>({id:'spot:'+k,name:'★ '+v.name,spot:k,shape:'waves',cut:0,start:0,harm:1,desc:`Spotlight on ${v.name}: one of their ${v.n} songs comes back every few tracks, mixed in key around the rest.`}));
+}
+function renderStyles(){
+  if(!allStyles().some(s=>s.id===styleId)) styleId='full';
+  $('styles').innerHTML=allStyles().map(s=>`<button data-s="${esc(s.id)}" class="${s.id===styleId?'on':''}">${esc(s.name)}${s.custom?'<span class="x" data-del="'+esc(s.id)+'">✕</span>':''}</button>`).join('')+'<button data-s="+">＋ Custom</button>';
+  $('sdesc').textContent=curStyle().desc||'';
+}
+
+// ================= the DJ brain =================
+// Builds the set slot by slot: each slot has a target energy from the style's shape,
+// and the next song is the one that best fits that energy, the previous song's key and tempo,
+// and doesn't repeat the same artist.
+function buildSet(pool,s,minutes,bias=0,prev=null,elapsed0=0,total0=null){
+  pool=[...pool]; const total=total0||minutes*60000, out=[]; let el=elapsed0, last=prev, sinceSpot=9, recent=prev?[prev.artistKey]:[];
+  while(pool.length&&el<total&&out.length<100){
+    const target=clamp(SHAPES[s.shape](el/total)+bias,1,3);
+    let best=null,bc=1e9;
+    for(const t of pool){
+      let c=2*Math.abs(energyOf(t)-target)+Math.random()*0.35;
+      if(last&&s.harm){c+=0.7*keyCost(feats[last.id],feats[t.id]);c+=8*bpmCost(feats[last.id],feats[t.id]);}
+      if(recent[recent.length-1]===t.artistKey)c+=5; else if(recent.includes(t.artistKey))c+=1.5;
+      if(s.spot){ if(t.artistKey===s.spot) c+=sinceSpot>=2?-4:3; }
+      if(c<bc){bc=c;best=t}
+    }
+    pool.splice(pool.indexOf(best),1); out.push(best);
+    el+=cutLen(best,s)??(best.ms-startMs(best,s));
+    sinceSpot=best.artistKey===s.spot?0:sinceSpot+1;
+    recent.push(best.artistKey); if(recent.length>3)recent.shift(); last=best;
+  }
+  return out;
+}
+
+// ================= playback engine =================
+let set={plan:[],idx:0,style:null,active:false,armed:-1,seeked:-1,bias:0,total:0}, live=null, pollTimer;
 async function device(){
   const d=(await api('/me/player/devices')).devices;
   if(!d.length) throw new Error('Open the Spotify app first, play anything for a second, then try again.');
   return (d.find(x=>x.is_active)||d[0]).id;
 }
-async function playUris(uris){
-  const id=await device();
-  await api('/me/player/play?device_id='+id,{method:'PUT',body:JSON.stringify({uris})});
+async function playFrom(i){
+  set.idx=i; set.armed=-1; set.seeked=i;
+  const t=set.plan[i];
+  await api('/me/player/play?device_id='+await device(),{method:'PUT',body:JSON.stringify({uris:set.plan.slice(i,i+100).map(x=>x.uri),position_ms:startMs(t,set.style)})});
+  setTimeout(poll,700);
 }
 async function start(){
   $('msg').textContent='';
   if(!tracks.length){$('msg').textContent='This playlist has no playable tracks.';return}
-  plan=buildPlan();
-  try{await playUris(plan.map(t=>t.uri));$('msg').textContent=`Playing ${plan.length} tracks.`;poll()}
+  const s=curStyle();
+  set={plan:buildSet(tracks,s,+$('mins').value),idx:0,style:s,active:true,armed:-1,seeked:-1,bias:0,total:+$('mins').value*60000};
+  try{await playFrom(0);$('msg').textContent=`${s.name}: ${set.plan.length} songs.`}
   catch(e){$('msg').textContent=e.message}
 }
-// Harder/Easier: re-plan the rest of the set, leaning to higher/lower energy tracks
+function elapsedBefore(i){let e=0;for(let k=0;k<i;k++){const t=set.plan[k];e+=cutLen(t,set.style)??(t.ms-startMs(t,set.style))}return e}
 async function nudge(dir){
-  try{
-    const st=await api('/me/player'); const curId=st?.item?.id;
-    const target=Math.min(3,Math.max(1,(energy[curId]||2)+dir));
-    const rest=tracks.filter(t=>t.id!==curId);
-    const pick=shuffle(rest.filter(t=>(energy[t.id]||2)===target));
-    const others=shuffle(rest.filter(t=>(energy[t.id]||2)!==target));
-    const uris=[...pick,...others].slice(0,99).map(t=>t.uri);
-    await api('/me/player/next',{method:'POST'});
-    await playUris(uris);
-    $('msg').textContent=`Switched to energy ${target}.`;
-  }catch(e){$('msg').textContent=e.message}
+  if(!set.active){$('msg').textContent='Start a set first.';return}
+  set.bias=clamp(set.bias+dir*0.7,-1.5,1.5);
+  const kept=set.plan.slice(0,set.idx+1), used=new Set(kept.map(t=>t.id));
+  const rest=buildSet(tracks.filter(t=>!used.has(t.id)),set.style,0,set.bias,kept[kept.length-1],elapsedBefore(set.idx+1),set.total);
+  set.plan=kept.concat(rest);
+  $('msg').textContent=set.bias>0?`Energy up (+${set.bias.toFixed(1)})`:set.bias<0?`Energy down (${set.bias.toFixed(1)})`:'Energy back to the style\'s plan';
+  if(rest.length) try{await playFrom(set.idx+1)}catch(e){$('msg').textContent=e.message}
 }
-let timer;
 async function poll(){
-  clearTimeout(timer);
-  try{const s=await api('/me/player'); if(s?.item){$('npn').textContent=s.item.name;$('npa').textContent=s.item.artists.map(a=>a.name).join(', ')+(s.is_playing?'':' (paused)');window._playing=s.is_playing}}catch(e){}
-  timer=setTimeout(poll,4000);
+  clearTimeout(pollTimer);
+  try{
+    const s=await api('/me/player'); live=s;
+    if(s?.item){
+      $('npn').textContent=s.item.name;
+      const f=feats[s.item.id];
+      $('npa').textContent=s.item.artists.map(a=>a.name).join(', ')+(f?` · ${Math.round(f.bpm)} BPM · ${camelot(f)}`:'')+(s.is_playing?'':' · paused');
+      $('bar').firstChild.style.width=(100*s.progress_ms/s.item.duration_ms)+'%';
+      if(set.active) steer(s);
+    }
+  }catch(e){}
+  pollTimer=setTimeout(poll,set.active&&set.style?.cut?1500:4000);
+}
+// Keeps Spotify on the style's plan: jumps past intros and cuts songs on the phrase.
+function steer(s){
+  const id=s.item.id, lid=s.item.linked_from?.id;
+  const pos=set.plan.findIndex((t,k)=>k>=set.idx&&(t.id===id||t.id===lid));
+  if(pos<0) return;
+  if(pos!==set.idx){set.idx=pos;set.armed=-1}
+  const t=set.plan[pos], st=startMs(t,set.style);
+  if(set.seeked!==pos&&st>0&&s.progress_ms<st-3000){set.seeked=pos;api('/me/player/seek?position_ms='+st,{method:'PUT'}).catch(()=>{});return}
+  set.seeked=pos;
+  const len=cutLen(t,set.style);
+  if(!len||!s.is_playing||set.armed===pos||pos+1>=set.plan.length) return;
+  const rem=st+len-s.progress_ms;
+  if(rem<2600){set.armed=pos;setTimeout(()=>{if(set.idx===pos)playFrom(pos+1).catch(e=>$('msg').textContent=e.message)},Math.max(0,rem-250))}
 }
 const ctl=(p,m='POST')=>api('/me/player/'+p,{method:m}).then(()=>setTimeout(poll,500)).catch(e=>$('msg').textContent=e.message);
+async function rewindToDrop(){
+  if(!live?.item)return; const t=tracks.find(x=>x.id===live.item.id)||{id:live.item.id,ms:live.item.duration_ms};
+  set.armed=-1; await ctl('seek?position_ms='+Math.round(dropMs(t)),'PUT');
+}
+async function markDrop(){
+  try{
+    const s=await api('/me/player'); if(!s?.item)return;
+    let ms=s.progress_ms-400;                        // allow for tap reaction time
+    const bpm=feats[s.item.id]?.bpm; if(bpm){const bar=240000/bpm;ms=Math.round(ms/bar)*bar} // snap to the nearest bar
+    drops[s.item.id]=Math.max(0,Math.round(ms)); save('drops',drops);
+    $('msg').textContent=`Drop saved for "${s.item.name}" at ${(ms/1000).toFixed(1)}s.`;
+  }catch(e){$('msg').textContent=e.message}
+}
 
-// ---------- wiring ----------
+// ================= track list =================
+function renderTracks(){
+  const n=tracks.filter(t=>feats[t.id]).length;
+  $('tinfo').textContent=`${tracks.length} songs · BPM & key found for ${n}. Tap ⚡ to set energy yourself (faded = automatic).`;
+  $('tracks').innerHTML=tracks.map((t,i)=>{const e=Math.round(energyOf(t)),f=feats[t.id];
+    return `<div class="tr"><div class="t"><div>${esc(t.name)}</div><div class="a">${esc(t.artist)}</div></div><div class="meta">${f?Math.round(f.bpm)+' BPM<br>'+camelot(f):''}</div><button class="e e${e}${energy[t.id]?'':' auto'}" data-i="${i}">⚡${e}</button></div>`}).join('');
+}
+
+// ================= wiring =================
 $('plist').onclick=async e=>{
   const el=e.target.closest('.pl'); if(!el) return;
-  $('plist').parentElement.querySelector('#detail').classList.remove('hide'); $('plist').classList.add('hide');
-  $('pname').textContent=el.dataset.n; $('tracks').textContent='Loading…';
-  try{tracks=await loadTracks(el.dataset.id);renderTracks()}catch(err){$('tracks').textContent=err.message}
+  $('detail').classList.remove('hide'); $('plist').classList.add('hide');
+  $('pname').textContent=el.dataset.n; $('tracks').textContent=''; $('tinfo').textContent='Loading songs…';
+  try{tracks=await loadTracks(el.dataset.id);makeSpotlights();renderStyles();await loadFeatures(tracks);renderTracks()}
+  catch(err){$('tinfo').textContent=err.message}
 };
 $('back').onclick=()=>{$('detail').classList.add('hide');$('plist').classList.remove('hide')};
-$('tracks').onclick=e=>{const b=e.target.closest('.e');if(!b)return;const t=tracks[+b.dataset.i];energy[t.id]=((energy[t.id]||2)%3)+1;localStorage.energy=JSON.stringify(energy);renderTracks()};
-$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;[...$('modes').children].forEach(x=>x.classList.toggle('on',x===b));$('gymopts').classList.toggle('hide',mode!=='gym');$('caropts').classList.toggle('hide',mode!=='car')};
+$('tracks').onclick=e=>{const b=e.target.closest('.e');if(!b)return;const t=tracks[+b.dataset.i];
+  const m=energy[t.id]; if(!m)energy[t.id]=1; else if(m<3)energy[t.id]=m+1; else delete energy[t.id];   // 1 → 2 → 3 → automatic
+  save('energy',energy);renderTracks()};
+$('styles').onclick=e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){e.stopPropagation();if(confirm('Delete this style?')){custom=custom.filter(s=>s.id!==del.dataset.del);save('styles',custom);renderStyles()}return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s==='+'){$('editor').classList.remove('hide');$('cName').focus();return}
+  styleId=b.dataset.s;renderStyles();
+};
+$('cCancel').onclick=()=>$('editor').classList.add('hide');
+$('cSave').onclick=()=>{
+  const name=$('cName').value.trim()||'My style', cut=+$('cCut').value, st=$('cStart').value;
+  const s={id:'c'+Date.now(),custom:1,name,cut,start:st==='0'?0:st,shape:$('cShape').value,harm:$('cHarm').checked?1:0};
+  s.desc=`${cut?cut+'-bar cuts':'Full songs'}, ${$('cStart').selectedOptions[0].text.toLowerCase()}, ${$('cShape').selectedOptions[0].text.split(':')[0].toLowerCase()} energy${s.harm?', mixed in key':''}.`;
+  custom.push(s);save('styles',custom);styleId=s.id;$('editor').classList.add('hide');renderStyles();
+};
 $('mins').oninput=()=>$('minv').textContent=$('mins').value;
 $('go').onclick=start;
 $('login').onclick=login;
-$('prev').onclick=()=>ctl('previous');
-$('next').onclick=()=>ctl('next');
-$('pp').onclick=()=>ctl(window._playing?'pause':'play','PUT');
+$('prev').onclick=()=>{set.armed=-1;ctl('previous')};
+$('next').onclick=()=>{ if(set.active&&set.idx+1<set.plan.length) playFrom(set.idx+1).catch(e=>$('msg').textContent=e.message); else ctl('next')};
+$('pp').onclick=()=>ctl(live?.is_playing?'pause':'play','PUT');
 $('up').onclick=()=>nudge(1);
 $('dn').onclick=()=>nudge(-1);
+$('rew').onclick=rewindToDrop;
+$('mark').onclick=markDrop;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 
 (async()=>{
   $('ruri').textContent=REDIRECT; $('cid').value=localStorage.cid||'';
@@ -231,7 +403,7 @@ $('dn').onclick=()=>nudge(-1);
     else if(localStorage.refresh){await ensureToken()}
     else throw 0;
     $('app').classList.remove('hide');$('np').classList.remove('hide');
-    await loadPlaylists();poll();
+    renderStyles(); await loadPlaylists(); poll();
   }catch(e){$('setup').classList.remove('hide');if(e&&e.message)$('setup').insertAdjacentHTML('beforeend',`<div class="msg">${esc(e.message)}</div>`)}
 })();
 </script>
