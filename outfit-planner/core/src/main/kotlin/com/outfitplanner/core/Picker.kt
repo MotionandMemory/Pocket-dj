@@ -1,9 +1,11 @@
 package com.outfitplanner.core
 
 import com.outfitplanner.core.Category.*
+import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
 /** What the day calls for, on the same 1 to 5 scales as [Item]. */
+@Serializable
 data class Wish(val warmth: Int, val dressiness: Int)
 
 sealed interface Swap {
