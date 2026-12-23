@@ -111,7 +111,7 @@ class WeatherClient(private val base: String = "https://api.open-meteo.com") {
     fun tempC(lat: Double, lon: Double): Double? = try {
         val url = "$base/v1/forecast?latitude=%.1f&longitude=%.1f".format(Locale.ROOT, lat, lon) +
             "&daily=apparent_temperature_max,apparent_temperature_min&forecast_days=1&timezone=auto"
-        val daily = Json.parseToJsonElement(http(url)).jsonObject.getValue("daily").jsonObject
+        val daily = Json.parseToJsonElement(http(url, readTimeoutMs = 10_000)).jsonObject.getValue("daily").jsonObject
         fun first(name: String) = daily.getValue(name).jsonArray.first().jsonPrimitive.double
         (first("apparent_temperature_max") + first("apparent_temperature_min")) / 2
     } catch (_: ServiceError) {
@@ -129,12 +129,17 @@ private fun <T> readable(read: () -> T): T = try {
     throw ServiceError("Google sent an answer the app couldn't read. Try again.")
 }
 
-private fun http(url: String, body: String? = null, headers: Map<String, String> = emptyMap()): String {
+private fun http(
+    url: String,
+    body: String? = null,
+    headers: Map<String, String> = emptyMap(),
+    readTimeoutMs: Int = 120_000,
+): String {
     try {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
-            c.connectTimeout = 15_000
-            c.readTimeout = 120_000
+            c.connectTimeout = 10_000
+            c.readTimeout = readTimeoutMs
             headers.forEach(c::setRequestProperty)
             if (body != null) {
                 c.doOutput = true

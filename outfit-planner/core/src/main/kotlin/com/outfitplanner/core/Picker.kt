@@ -91,3 +91,11 @@ fun Wardrobe.swap(outfit: Outfit, missingId: String, missingCategory: Category, 
     val fresh = copy(items = items.filterNot { it.id == missingId }).suggest(wish, 1).firstOrNull()
     return if (fresh != null) Swap.NewOutfit(fresh) else Swap.NothingClean
 }
+
+/** How a look is laid out: the clothes in one column, the extras beside them. */
+fun layOut(items: List<Item>): Pair<List<Item>, List<Item>> {
+    val order = listOf(OUTERWEAR, ACCESSORY, SHOES, TOP, SWEATER, DRESS, BOTTOM)
+    val (extras, main) = items.sortedBy { order.indexOf(it.category) }
+        .partition { it.category == OUTERWEAR || it.category == ACCESSORY || it.category == SHOES }
+    return main to extras
+}
