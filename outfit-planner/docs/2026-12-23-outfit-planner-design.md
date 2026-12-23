@@ -63,13 +63,21 @@ The native app was presented as "a small app behind the widget" and accepted
 with the design; the comparison above was not shown in the conversation.
 
 ## Technical calls (all builder's calls)
-- Kotlin, Jetpack Compose, Glance for the widget, Room for storage.
+- Kotlin, Jetpack Compose, Glance for the widget. Android 9 or newer.
+- Everything is saved in one JSON file, replaced whole on each change. A wardrobe
+  is small, so this is simpler than a database and can be tested without Android.
 - ML Kit subject segmentation for the free on-device cutout (currently beta).
 - Gemini API for pressed pictures, labels and outfit requests, using the user's
   own key, entered in the app and stored encrypted. Never in the repository.
+  Google's example code names `gemini-nano-banana-3` (paid key required, can
+  return a transparent background) and `gemini-helium`; both are settings.
   Third-party pages quote about $0.03 to $0.07 per picture; confirm on Google's
-  pricing page before use. The model name is a setting.
-- Open-Meteo for weather, no key.
+  pricing page before use.
+- Only the cutout on white is uploaded, never the room behind it.
+- Open-Meteo for weather, no key, with the location rounded to about 10 km.
+- GitHub Actions builds the app. The test signing key is in the repository so
+  that updates install over each other; it must not be used for a store release.
+- Phone backup is off, so the wardrobe is lost if the app is deleted.
 - The AI only proposes item IDs. App code checks that each is real, clean and
   makes a complete outfit. With no network or key, a local rule-based picker
   uses type, warmth, dressiness and color, so Another and swaps always work.

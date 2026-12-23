@@ -4,15 +4,15 @@
 
 **Goal:** An Android app and home-screen widget that suggests outfits from the user's own clean clothes.
 
-**Architecture:** `:core` is plain Kotlin holding every wardrobe rule, with no Android code, so it is fully unit tested. `:app` holds storage, camera, AI, weather, screens and widget. App and widget both go through `WardrobeRepository`.
+**Architecture:** `:core` is plain Kotlin holding every wardrobe rule, with no Android code, so it is fully unit tested. `:core` also holds saving, AI and weather calls. `:app` holds photos, screens and widget. App and widget both go through `WardrobeRepository`.
 
-**Tech Stack:** Kotlin, Compose, Glance 1.2.0, Room, ML Kit subject segmentation 16.0.0-beta1, Gemini API, Open-Meteo, JUnit, Robolectric.
+**Tech Stack:** Kotlin, Compose, Glance 1.1.1, ML Kit subject segmentation 16.0.0-beta1, Gemini API, Open-Meteo, JUnit, Robolectric.
 
 **Spec:** `outfit-planner/docs/2026-12-23-outfit-planner-design.md`
 
 ## Global Constraints
 - All files live under `outfit-planner/`; Pocket DJ files are not touched.
-- Package `com.outfitplanner`; minSdk 26.
+- Package `com.outfitplanner`; minSdk 28.
 - Wear limits: TOP 1, SWEATER 3, BOTTOM 5, DRESS 1, OUTERWEAR/SHOES/ACCESSORY never (`null`).
 - Never suggest a dirty item. AI output is only item IDs, checked by `:core`.
 - API key is entered in the app, stored encrypted, never logged or committed.
@@ -79,40 +79,15 @@ Expected JSON: `{"outfits":[{"itemIds":["..."],"reason":"..."}]}`.
 - [x] Write failing tests: `promptListsOnlyCleanItems`, `unknownIdDropped`, `dirtyIdDropped`, `duplicateOutfitDropped`, `brokenJsonFallsBackToPicker`, `coldAndComfyIsWarmAndCasual` (warmth >= 4, dressiness <= 2)
 - [x] Run, implement, run to PASS, commit
 
-## Task 4: Android app and storage
-**Files:** Create `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/.../data/{Db,WardrobeRepository,KeyStore}.kt`; Test `app/src/test/.../WardrobeRepositoryTest.kt`
-
-**Produces:** `WardrobeRepository` with `wardrobe: Flow<Wardrobe>`, `today: Flow<Outfit?>`, `favorites: Flow<List<Outfit>>`, and suspend `addItem`, `updateItem`, `deleteItem`, `wearToday`, `another`, `toggleFavorite`, `markDirty`, `laundryDay(except)`, `undo`. Each change is one Room transaction, then a widget refresh.
-
-- [ ] Write failing Robolectric tests: `wearSurvivesReopen`, `undoRestoresAfterLaundry`, `favoriteKeepsOriginalItemsAfterSwap`
-- [ ] Run `gradle :app:testDebugUnitTest`, implement, run to PASS, commit
-
-## Task 5: Photos
-**Files:** Create `app/.../photo/{ImageScaler,Cutout,GeminiClient,WeatherClient}.kt`; Test `app/src/test/.../ClientsTest.kt` with recorded replies
-
-**Produces:** `ImageScaler.fit(bitmap, maxSide)`, `Cutout.cut(bitmap): Bitmap`, `GeminiClient.press(bitmap): Bitmap`, `.label(bitmap): Item`, `.outfits(prompt): String`, `WeatherClient.tempC(lat, lon): Double?`. Pressed picture is requested on plain white, then cut out on the phone. The press prompt forbids changing color, pattern, logo, buttons or shape.
-
-- [ ] Write failing tests: `largePhotoScaledTo1600`, `badKeyGivesReadableError`, `noNetworkKeepsPlainCutout`, `weatherFailureGivesNull`
-- [ ] Run, implement, run to PASS, commit
-
-## Task 6: Screens
-**Files:** Create `app/.../ui/{MainActivity,TodayScreen,ClosetScreen,AddItemScreen,DirtyScreen,FavoritesScreen,SettingsScreen}.kt`; Test `app/src/test/.../ScreensTest.kt`
-
-- Today: outfit, text box, three answers with reasons, Wear this, Another, heart, tap an item to swap or mark dirty.
-- Closet: grid by category, clean/dirty shown, item editor with wear limit.
-- Add: camera or gallery, original beside pressed, choose one, edit labels.
-- Dirty: pile, add to pile, Laundry day with "didn't wash" ticks, Undo.
-- [ ] Write failing Compose tests: `laundryDayEmptiesPile`, `dirtyItemOffersSwap`, `emptyClosetInvitesFirstPhoto`
-- [ ] Run, implement, run to PASS, commit
-
-## Task 7: Widget
-**Files:** Create `app/.../widget/{OutfitWidget,WidgetActions}.kt`; Test `app/src/test/.../WidgetTest.kt`
-
-Cutouts at 300 px, Wear this, Another, heart; an item opens in the app; empty and nothing-clean states; a new outfit each morning.
-- [ ] Write failing tests: `showsTodaysItems`, `wearButtonCallsRepositoryOnce`, `nothingCleanShowsLaundryPrompt`
-- [ ] Run, implement, run to PASS, commit
+## Tasks 4 to 7: as built
+Room was dropped for a single JSON file, which moved storage and network code into `:core`, where it is tested without Android.
+- [x] Saving, daily outfit, undo, favorites, repairs: `core/.../{State,WardrobeRepository}.kt`; tests `StateTest`, `RepositoryTest`
+- [x] AI, weather, photo sizing: `core/.../{Clients,Photos}.kt`; tests `ClientsTest`, `PhotosTest`
+- [x] Cutouts and pictures: `app/.../photo/PhotoStore.kt` (needs a real phone to prove)
+- [x] Screens: `app/.../ui/`; tests `ScreensTest`
+- [x] Widget: `app/.../widget/OutfitWidget.kt`; tests `WidgetTest`
 
 ## Task 8: Installable build and real-photo test
-- [ ] Run `gradle test :app:assembleDebug`; expect PASS and an APK
-- [ ] User installs it, adds a key, tries five real photos and the widget. No emulator is available in the build container, so camera, ML Kit and the live widget are only proven here.
+- [ ] `.github/workflows/outfit-planner.yml` runs every test and produces `outfits.apk`
+- [ ] User installs it, adds a key, tries five real photos and the widget. Camera, cutouts, Google's answers and the live widget are only proven here.
 - [ ] If pressed pictures change logos, patterns or colors, make the plain cutout the default
