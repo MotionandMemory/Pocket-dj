@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: outfit-planner
@@ -29,20 +29,44 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: 8.14.3
-      - name: Build the app and run every test
+      - name: Build the app and test its rules
         run: |
           set -o pipefail
-          gradle :app:assembleDebug :app:testDebugUnitTest :core:test --continue --console=plain 2>&1 | tee build.log
+          gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:test --console=plain 2>&1 | tee build.log
+      - name: Start an Android phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
+          IMAGE="system-images;android-34;google_apis;x86_64"
+          yes | "$TOOLS/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$TOOLS/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          for s in window_animation_scale transition_animation_scale animator_duration_scale; do
+            "$ANDROID_HOME/platform-tools/adb" shell settings put global $s 0
+          done
+      - name: Test the app and widget on it
+        run: |
+          set -o pipefail
+          gradle :app:connectedDebugAndroidTest --console=plain 2>&1 | tee -a build.log
       - name: Show what failed
         if: failure()
         run: |
-          grep -E '^e: |FAILED$|error:|Exception:|AssertionError:' build.log | sort -u | head -9 \
-            | sed 's/%/%25/g; s/^/::error::/' || true
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          for f in glob.glob("app/build/outputs/androidTest-results/**/*.xml", recursive=True):
+              for c in E.parse(f).iter("testcase"):
+                  for x in c.findall("failure"):
+                      print("::error::" + (c.get("name") + ": " + (x.text or "")[:1500]).replace("%", "%25").replace("\n", "%0A"))
+          PY
+          grep -E '^e: ' build.log | head -9 | sed 's/%/%25/g; s/^/::error::/' || true
+          tail -5 emulator.log || true
       - name: Screen pictures
         if: always()
         run: |
-          for f in app/build/screens/*.png; do
-            [ -f "$f" ] && echo "SCREEN $(basename "$f") $(base64 -w0 "$f")"
+          find app/build/outputs/connected_android_test_additional_output -name '*.jpg' | while read -r f; do
+            echo "SCREEN $(basename "$f") $(base64 -w0 "$f")"
           done
       - run: cp app/build/outputs/apk/debug/app-debug.apk outfits.apk
       - uses: actions/upload-artifact@v7
@@ -55,7 +79,7 @@ jobs:
         with:
           name: test-results
           path: |
-            outfit-planner/app/build/reports/tests
-            outfit-planner/app/build/screens
+            outfit-planner/app/build/reports/androidTests
+            outfit-planner/app/build/outputs/connected_android_test_additional_output
           if-no-files-found: ignore
           retention-days: 7

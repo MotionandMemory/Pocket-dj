@@ -13,6 +13,7 @@ android {
         targetSdk = 36
         // Rises with every GitHub build, so a new download installs over the old one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionName = "0.1.$versionCode"
     }
     signingConfigs.getByName("debug") {
@@ -26,16 +27,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    testOptions.unitTests {
-        isIncludeAndroidResources = true
-        all {
-            it.maxHeapSize = "2g"
-            it.testLogging {
-                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
-                events("passed", "failed")
-            }
-        }
     }
 }
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
@@ -52,11 +43,9 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 
-    testImplementation(compose)
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.18.1")
-    testImplementation("androidx.test.ext:junit:1.2.1")
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    testImplementation("androidx.glance:glance-appwidget-testing:1.1.1")
+    androidTestImplementation(compose)
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
