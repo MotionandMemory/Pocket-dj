@@ -86,6 +86,7 @@ class PhotoStore(private val context: Context) {
     /** Falls back to the plain cutout when there is no pressed picture. */
     fun load(id: String, pressed: Boolean, maxSide: Int): Bitmap? {
         val source = file(id, pressed).takeIf { it.exists() } ?: file(id, false)
+        if (!source.exists()) return null
         val name = "${source.name}@$maxSide"
         cache.get(name)?.let { return it }
         val full = BitmapFactory.decodeFile(source.path) ?: return null

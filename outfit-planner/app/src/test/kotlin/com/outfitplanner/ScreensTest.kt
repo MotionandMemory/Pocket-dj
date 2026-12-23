@@ -15,11 +15,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xhdpi")
+@Config(qualifiers = "w411dp-h891dp-mdpi")
 class ScreensTest {
     @get:Rule val screen = createComposeRule()
     private val app: OutfitApp = ApplicationProvider.getApplicationContext()
