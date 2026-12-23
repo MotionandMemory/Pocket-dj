@@ -37,6 +37,17 @@ class StateTest {
     }
     @Test fun undoAfterDoubleTapStillUndoesTheWear() =
         assertEquals(start.wardrobe, start.wearToday(1).wearToday(1).undo().wardrobe)
+    @Test fun wearUndoIsOnlyOfferedWhileWearIsTheLastChange() {
+        val worn = start.wearToday(1)
+        assertTrue(worn.canUndoWear(1))
+        assertFalse(worn.markDirty("coat").canUndoWear(1))
+        assertFalse(start.canUndoWear(1))
+    }
+    @Test fun editingKeepsTheCurrentWearCount() {
+        val before = start.item("jeans")!!
+        val s = AppState(closet).choose(Outfit(listOf("tee", "jeans")), 1).wearToday(1).editItem(before.copy(name = "Old jeans"))
+        assertEquals("Old jeans" to 1, s.item("jeans")!!.let { it.name to it.wears })
+    }
     @Test fun addingClothesIsNotLostByUndo() {
         val s = start.wearToday(1).saveItem(item("new", Category.TOP)).undo()
         assertTrue(s.wardrobe.items.any { it.id == "new" })

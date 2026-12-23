@@ -67,6 +67,10 @@ fun AppState.markDirty(id: String): AppState = copy(wardrobe = wardrobe.markDirt
 
 fun AppState.laundryDay(except: Set<String>): AppState = copy(wardrobe = wardrobe.laundryDay(except), undo = wardrobe)
 
+/** True only while wearing today's outfit is the change that Undo would take back. */
+fun AppState.canUndoWear(onDay: Long): Boolean =
+    undo != null && isWorn(onDay) && undo.log.size < wardrobe.log.size
+
 fun AppState.undo(): AppState = if (undo == null) this else copy(wardrobe = undo, undo = null)
 
 fun AppState.toggleFavorite(outfit: Outfit): AppState = copy(
@@ -85,6 +89,12 @@ fun AppState.saveItem(item: Item): AppState {
     val exists = item(item.id) != null
     val items = if (exists) wardrobe.items.map { if (it.id == item.id) item else it } else wardrobe.items + item
     return copy(wardrobe = wardrobe.copy(items = items), undo = null)
+}
+
+/** Saves edited details without touching the wears counted since editing began. */
+fun AppState.editItem(edited: Item): AppState {
+    val now = item(edited.id) ?: return saveItem(edited)
+    return saveItem(edited.copy(wears = now.wears, markedDirty = now.markedDirty))
 }
 
 fun AppState.deleteItem(id: String): AppState {

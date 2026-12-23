@@ -61,7 +61,7 @@ class WidgetTest {
         app.fill()
         show("widget")
         assertTrue(texts().containsAll(listOf("Wear this", "Another")))
-        tap { it is TextView && it.text == "Wear this" }
+        tap { it is TextView && it.text.toString() == "Wear this" }
         screen.waitUntil(10_000) { state.isWorn(todayNumber()) }
         assertEquals(1, state.item("jeans")!!.wears)
     }
@@ -69,7 +69,7 @@ class WidgetTest {
     @Test fun anotherButtonWorks() {
         app.fill()
         show("widget-another")
-        tap { it is TextView && it.text == "Another" }
+        tap { it is TextView && it.text.toString() == "Another" }
         screen.waitUntil(10_000) { "polo" in state.today!!.itemIds }
     }
 

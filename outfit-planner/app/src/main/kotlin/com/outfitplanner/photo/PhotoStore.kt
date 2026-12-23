@@ -20,7 +20,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 
 private const val WORK_SIDE = 1600
 private const val SAVED_SIDE = 1000
@@ -42,7 +44,7 @@ class PhotoStore(private val context: Context) {
     fun read(uri: Uri): Bitmap = decode(ImageDecoder.createSource(context.contentResolver, uri))
 
     /** Lifts the garment off its background, on the phone. */
-    suspend fun cutOut(photo: Bitmap): Bitmap {
+    suspend fun cutOut(photo: Bitmap): Bitmap = withContext(Dispatchers.Default) {
         val options = SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
         val found = SubjectSegmentation.getClient(options).use { segmenter ->
             try {
@@ -54,12 +56,12 @@ class PhotoStore(private val context: Context) {
                 )
             }
         }
-        return found?.let(::trim) ?: throw ServiceError("No clothing found. Try a photo on a plain background.")
+        found?.let(::trim) ?: throw ServiceError("No clothing found. Try a photo on a plain background.")
     }
 
-    suspend fun readPressed(bytes: ByteArray): Bitmap {
+    suspend fun readPressed(bytes: ByteArray): Bitmap = withContext(Dispatchers.Default) {
         val picture = decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes)))
-        return if (Color.alpha(picture.getPixel(0, 0)) == 0) trim(picture) ?: picture else cutOut(picture)
+        if (Color.alpha(picture.getPixel(0, 0)) == 0) trim(picture) ?: picture else cutOut(picture)
     }
 
     /** What is sent to Google: only the garment, on white, never the room behind it. */

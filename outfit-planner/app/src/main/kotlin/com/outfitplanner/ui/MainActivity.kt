@@ -85,6 +85,8 @@ fun OutfitsUi(openItem: String? = null, startTab: Tab = Tab.Today, onOpened: () 
     var tab by rememberSaveable { mutableStateOf(startTab) }
     // The page over the tabs, if any.
     var page by rememberSaveable { mutableStateOf<String?>(null) }
+    var visit by rememberSaveable { mutableIntStateOf(0) }
+    fun go(to: String) { visit++; page = to }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { app.updatePlace(); app.prepareToday() } }
     LaunchedEffect(openItem) { if (openItem != null) { tab = Tab.Today; page = null } }
@@ -111,10 +113,10 @@ fun OutfitsUi(openItem: String? = null, startTab: Tab = Tab.Today, onOpened: () 
             val here = page
             when {
                 here == SETTINGS -> SettingsScreen(does)
-                here == NEW -> ItemScreen(null) { page = null; tab = Tab.Closet }
-                here != null -> ItemScreen(here.removePrefix(EDIT)) { page = null }
-                tab == Tab.Today -> TodayScreen(state, does, openItem, onOpened, { page = EDIT + it }, { page = NEW })
-                tab == Tab.Closet -> ClosetScreen(state, { page = EDIT + it }, { page = NEW })
+                here == NEW -> ItemScreen(null, visit) { page = null; tab = Tab.Closet }
+                here != null -> ItemScreen(here.removePrefix(EDIT), visit) { page = null }
+                tab == Tab.Today -> TodayScreen(state, does, openItem, onOpened, { go(EDIT + it) }, { go(NEW) })
+                tab == Tab.Closet -> ClosetScreen(state, { go(EDIT + it) }, { go(NEW) })
                 tab == Tab.Dirty -> DirtyScreen(state, does)
                 else -> FavoritesScreen(state, does) { tab = Tab.Today }
             }

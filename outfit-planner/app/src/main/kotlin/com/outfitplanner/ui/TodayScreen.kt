@@ -90,8 +90,8 @@ fun TodayScreen(state: AppState, does: Doing, openItem: String?, onOpened: () ->
                     val wide = Modifier.weight(1f).height(48.dp)
                     when {
                         broken -> Button({ swap = state.fix(today) }, wide) { Text("Replace dirty item") }
-                        worn -> FilledTonalButton({ does.change { it.undo() } }, wide, enabled = state.undo != null) {
-                            Text(if (state.undo != null) "Worn today · Undo" else "Worn today")
+                        worn -> FilledTonalButton({ does.change { it.undo() } }, wide, enabled = state.canUndoWear(day)) {
+                            Text(if (state.canUndoWear(day)) "Worn today · Undo" else "Worn today")
                         }
                         else -> Button({ does.change { it.wearToday(day) } }, wide) { Text("Wear this") }
                     }

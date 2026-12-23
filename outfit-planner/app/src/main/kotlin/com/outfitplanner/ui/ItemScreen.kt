@@ -29,15 +29,16 @@ import com.outfitplanner.core.*
 import com.outfitplanner.outfits
 import java.util.UUID
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** One item being added or edited. Survives turning the phone. */
 class ItemDraft(app: Application) : AndroidViewModel(app) {
     private val app = app.outfits
-    private var opened: String? = null
+    private var opened: Int? = null
+    private var job: Job? = null
     private var id = ""
     private var original: Item? = null
 
@@ -49,10 +50,12 @@ class ItemDraft(app: Application) : AndroidViewModel(app) {
     var labels by mutableStateOf(Labels())
     var wearLimit by mutableStateOf<Int?>(Category.TOP.defaultLimit)
 
-    fun open(itemId: String?) {
-        val name = itemId ?: "new"
-        if (opened == name) return
-        opened = name
+    /** Starts fresh on every [visit], but keeps the draft when the phone is turned. */
+    fun open(itemId: String?, visit: Int) {
+        if (opened == visit) return
+        opened = visit
+        job?.cancel()
+        busy = null
         val state = app.repository.state.value
         original = itemId?.let(state::item)
         id = original?.id ?: UUID.randomUUID().toString()
@@ -62,13 +65,11 @@ class ItemDraft(app: Application) : AndroidViewModel(app) {
         usePressed = id in state.pressed
         labels = original?.let { Labels(it.name, it.category, it.colors, it.warmth, it.dressiness) } ?: Labels()
         wearLimit = original.let { if (it == null) labels.category.defaultLimit else it.wearLimit }
-        if (original != null) viewModelScope.launch {
+        if (original != null) job = viewModelScope.launch {
             cutout = withContext(Dispatchers.IO) { app.photos.load(id, false, 1000) }
             if (app.photos.has(id, true)) pressed = withContext(Dispatchers.IO) { app.photos.load(id, true, 1000) }
         }
     }
-
-    fun close() { opened = null }
 
     fun setCategory(category: Category) {
         labels = labels.copy(category = category)
@@ -105,10 +106,9 @@ class ItemDraft(app: Application) : AndroidViewModel(app) {
 
     fun save(onSaved: () -> Unit) {
         val cut = cutout ?: return
-        val old = original
         val item = Item(
             id, labels.name.trim().ifEmpty { "Unnamed item" }, labels.category, labels.colors,
-            labels.warmth, labels.dressiness, wearLimit, old?.wears ?: 0, old?.markedDirty ?: false,
+            labels.warmth, labels.dressiness, wearLimit,
         )
         val showPressed = usePressed && pressed != null
         viewModelScope.launch {
@@ -117,10 +117,9 @@ class ItemDraft(app: Application) : AndroidViewModel(app) {
                 pressed?.let { app.photos.save(id, it, true) }
             }
             app.change {
-                it.saveItem(item).copy(pressed = if (showPressed) it.pressed + id else it.pressed - id)
+                it.editItem(item).copy(pressed = if (showPressed) it.pressed + id else it.pressed - id)
             }
             app.prepareToday()
-            close()
             onSaved()
         }
     }
@@ -130,7 +129,6 @@ class ItemDraft(app: Application) : AndroidViewModel(app) {
             app.change { it.deleteItem(id) }
             withContext(Dispatchers.IO) { app.photos.delete(id) }
             app.prepareToday()
-            close()
             onDeleted()
         }
     }
@@ -139,26 +137,23 @@ class ItemDraft(app: Application) : AndroidViewModel(app) {
         if (busy != null) return
         busy = message
         problem = null
-        viewModelScope.launch {
+        job = viewModelScope.launch {
             try {
                 step()
             } catch (e: ServiceError) {
                 problem = e.message
-            } catch (e: CancellationException) {
-                throw e
-            } finally {
-                busy = null
             }
+            busy = null
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ItemScreen(itemId: String?, onDone: () -> Unit) {
+fun ItemScreen(itemId: String?, visit: Int, onDone: () -> Unit) {
     val app = LocalContext.current.outfits
     val draft = viewModel<ItemDraft>()
-    LaunchedEffect(itemId) { draft.open(itemId) }
+    remember(visit) { draft.open(itemId, visit) }
     var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var deleting by remember { mutableStateOf(false) }
     val camera = rememberLauncherForActivityResult(TakePicture()) { taken -> if (taken) cameraUri?.let(draft::photo) }

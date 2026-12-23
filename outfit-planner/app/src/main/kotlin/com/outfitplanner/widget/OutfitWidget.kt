@@ -86,13 +86,18 @@ fun WidgetContent(state: AppState, day: Long) {
     val look = state.today
     Column(GlanceModifier.fillMaxSize().background(ColorProvider(Color.White)).cornerRadius(24.dp).padding(12.dp)) {
         if (look == null) {
-            val empty = state.wardrobe.items.isEmpty()
+            val clothes = state.wardrobe.items
+            val (title, hint) = when {
+                clothes.isEmpty() -> "Add your first clothes" to "Tap to open your closet"
+                clothes.none { it.isDirty } -> "Add more clothes" to "An outfit needs a top and pants, or a dress"
+                else -> "Nothing clean to wear" to "Is it laundry day?"
+            }
             Column(
                 GlanceModifier.fillMaxSize().clickable(actionStartActivity(open(context))),
                 Alignment.CenterVertically, Alignment.CenterHorizontally,
             ) {
-                Line(if (empty) "Add your first clothes" else "Nothing clean to wear", Ink, 17)
-                Line(if (empty) "Tap to take a photo" else "Is it laundry day?", Quiet, 14)
+                Line(title, Ink, 17)
+                Line(hint, Quiet, 14)
             }
             return@Column
         }
