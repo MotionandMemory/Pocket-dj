@@ -43,9 +43,9 @@ fun Wardrobe.laundryDay(except: Set<String> = emptySet()): Wardrobe
 ```
 Undo restores the previous `Wardrobe`, kept by the caller.
 
-- [ ] Write failing tests: `shirtDirtyAfterOneWear`, `pantsDirtyOnFifthWear`, `accessoryNeverDirtyFromWear`, `sameOutfitSameDayCountsOnce`, `sameOutfitNextDayCountsAgain`, `markedDirtyIsDirtyAtZeroWears`, `laundryResetsWearsAndMarks`, `laundryLeavesExceptedItemsUnchanged`
-- [ ] Run `gradle :core:test`; expect compile failure
-- [ ] Implement; run again; expect PASS; commit
+- [x] Write failing tests: `shirtDirtyAfterOneWear`, `pantsDirtyOnFifthWear`, `accessoryNeverDirtyFromWear`, `sameOutfitSameDayCountsOnce`, `sameOutfitNextDayCountsAgain`, `markedDirtyIsDirtyAtZeroWears`, `laundryResetsWearsAndMarks`, `laundryLeavesExceptedItemsUnchanged`
+- [x] Run `gradle :core:test`; expect compile failure
+- [x] Implement; run again; expect PASS; commit
 
 ## Task 2: Outfit picker and swaps
 **Files:** Create `core/.../Picker.kt`; Test `core/.../PickerTest.kt`
@@ -62,8 +62,8 @@ fun Wardrobe.swap(outfit: Outfit, missingId: String, missingCategory: Category, 
 ```
 Score: closeness to warmth and dressiness, plus color harmony (neutrals match all; at most two non-neutral colors). Shoes added when a clean pair exists; outerwear when `wish.warmth >= 4`. `swap` replaces every unavailable item, not only `missingId`.
 
-- [ ] Write failing tests: `neverSuggestsDirty`, `noCleanBottomsAndNoDressGivesEmpty`, `dressNeedsNoBottom`, `coldWishAddsOuterwear`, `avoidGivesDifferentOutfit`, `swapKeepsOtherItemsAndCategory`, `swapPicksClosestWarmthAndDressiness`, `swapFallsBackToNewOutfit`, `swapReportsNothingClean`, `swapWorksWhenItemWasDeleted`
-- [ ] Run, implement, run to PASS, commit
+- [x] Write failing tests: `neverSuggestsDirty`, `noCleanBottomsAndNoDressGivesEmpty`, `dressNeedsNoBottom`, `coldWishAddsOuterwear`, `avoidGivesDifferentOutfit`, `swapKeepsOtherItemsAndCategory`, `swapPicksClosestWarmthAndDressiness`, `swapFallsBackToNewOutfit`, `swapReportsNothingClean`, `swapWorksWhenItemWasDeleted`
+- [x] Run, implement, run to PASS, commit
 
 ## Task 3: AI answer checking and wish reading
 **Files:** Create `core/.../Asking.kt`; Test `core/.../AskingTest.kt`
@@ -76,8 +76,8 @@ fun localWish(request: String, tempC: Double?): Wish
 ```
 Expected JSON: `{"outfits":[{"itemIds":["..."],"reason":"..."}]}`.
 
-- [ ] Write failing tests: `promptListsOnlyCleanItems`, `unknownIdDropped`, `dirtyIdDropped`, `duplicateOutfitDropped`, `brokenJsonFallsBackToPicker`, `coldAndComfyIsWarmAndCasual` (warmth >= 4, dressiness <= 2)
-- [ ] Run, implement, run to PASS, commit
+- [x] Write failing tests: `promptListsOnlyCleanItems`, `unknownIdDropped`, `dirtyIdDropped`, `duplicateOutfitDropped`, `brokenJsonFallsBackToPicker`, `coldAndComfyIsWarmAndCasual` (warmth >= 4, dressiness <= 2)
+- [x] Run, implement, run to PASS, commit
 
 ## Task 4: Android app and storage
 **Files:** Create `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/.../data/{Db,WardrobeRepository,KeyStore}.kt`; Test `app/src/test/.../WardrobeRepositoryTest.kt`
